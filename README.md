@@ -25,6 +25,18 @@ Port 5001 dipilih karena 5000 dipakai AirPlay Receiver di macOS.
 
 Cek kesehatan kapan saja: `.venv/bin/python manage.py check`.
 
+## Versi perangkat lunak (yang dipakai untuk hasil evaluasi)
+
+| Komponen | Versi |
+|---|---|
+| MySQL (server sandbox) | **26.10.0** (Homebrew, macOS arm64) |
+| PyMySQL | 1.2.4 |
+| sqlglot (dialek MySQL) | 30.35.0 |
+| Ollama | 0.40.18 |
+| Python | 3.15.2 (Flask 3.1.3, SciPy 1.18.1, NumPy 2.5.5) |
+
+Kompatibel juga dengan MariaDB 10.11 (diuji di Linux).
+
 ## Arsitektur
 
 | Tahap | Modul | Bobot |
