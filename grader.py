@@ -36,9 +36,35 @@ class SyntaxProblem(Exception):
 # gagal saat dieksekusi). USE di tengah query tidak disentuh dan tetap ditolak sebagai beberapa pernyataan.
 _LEADING_USE = re.compile(r"^\s*(?:use\s+`?\w+`?\s*;\s*)+", re.I)
 
+# Sebagian mahasiswa menyalin jawaban dari klien baris perintah MySQL/MariaDB, lengkap dengan prompt (mysql>, ->),
+# tabel hasil (+---+, | a |) dan baris status ("3 rows in set"). Artefak itu dibuang sebelum strip_use. Query tanpa
+# artefak dikembalikan apa adanya (tanpa normalisasi spasi/baris), sehingga skor jawaban lain tidak berubah.
+_CONSOLE_PROMPT = re.compile(r"^\s*(?:mysql|MariaDB \[[^\]]*\])>\s?", re.I)
+_CONSOLE_CONT = re.compile(r"""^\s*(?:->|'>|">|`>|/\*>)\s?""")
+_CONSOLE_TABLE = re.compile(r"^\s*(?:\+[-+]+\+|\|.*\|)\s*$")
+_CONSOLE_STATUS = re.compile(r"^\s*(?:\d+ rows? in set|Empty set|Query OK|Rows matched|Database changed)\b.*$", re.I)
+
+
+def strip_console(sql: str) -> str:
+    """Query tanpa artefak klien MySQL; tidak diubah sama sekali bila tidak ada artefak."""
+    lines = (sql or "").splitlines()
+    if not any(_CONSOLE_PROMPT.match(x) or _CONSOLE_CONT.match(x) or _CONSOLE_TABLE.match(x) or _CONSOLE_STATUS.match(x)
+               for x in lines):
+        return sql
+    out = []
+    for line in lines:
+        if _CONSOLE_TABLE.match(line) or _CONSOLE_STATUS.match(line):
+            continue
+        line = _CONSOLE_PROMPT.sub("", line, count=1)
+        while _CONSOLE_CONT.match(line):          # prompt bisa ganda ('->     ->')
+            line = _CONSOLE_CONT.sub("", line, count=1)
+        out.append(line)
+    return "\n".join(out).strip()
+
 
 def strip_use(sql: str):
-    """('query tanpa USE di awal', daftar nama database yang dibuang)."""
+    """('query tanpa artefak konsol dan tanpa USE di awal', daftar nama database yang dibuang)."""
+    sql = strip_console(sql)
     m = _LEADING_USE.match(sql or "")
     if not m:
         return sql, []
@@ -188,6 +214,8 @@ def grade(ref_sql: str, stu_sql: str, llm_fn=None, task: str = "", database: str
     same_text = re.sub(r"\s+", " ", ref_sql.strip().rstrip(";").lower()) == re.sub(r"\s+", " ", stu_sql.strip().rstrip(";").lower())
     res["baselines"] = {"rule_based": 100 if same_text else 0, "output_only": 0}
     # Baseline rule_based di atas sengaja memakai teks asli mahasiswa; penilaian di bawah memakai query tanpa USE di awal.
+    if strip_console(stu_sql) != stu_sql:
+        notes.append({"level": "warn", "text": "Prompt dan tabel hasil dari klien MySQL (mysql>, ->, +---+) dibuang dari jawaban."})
     stu_sql, used_dbs = strip_use(stu_sql)
     if used_dbs:
         notes.append({"level": "warn", "text": f"Pernyataan USE {', '.join(used_dbs)} di awal query diabaikan; "

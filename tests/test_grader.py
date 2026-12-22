@@ -192,3 +192,19 @@ def test_hybrid_prompt_ablation(monkeypatch):
     assert "llm_only" not in out["methods"]
     assert out["methods"]["llm_hybrid_prompt"] == [70.0, 70.0]
     assert len(calls) == 2 and "error" not in calls[0] and calls[1]["error"]   # ditolak sandbox: LLM dipanggil dengan bukti error
+
+
+def test_strip_console():
+    from grader import strip_console, strip_use
+    raw = ("mysql> USE classicmodels;\nDatabase changed\nmysql> SELECT nama\n    -> FROM mahasiswa\n    ->     -> WHERE ipk > 3;\n"
+           "+------+\n| nama |\n+------+\n| Ani  |\n+------+\n1 row in set (0.00 sec)")
+    assert strip_console(raw) == "USE classicmodels;\nSELECT nama\nFROM mahasiswa\nWHERE ipk > 3;"
+    assert strip_use(raw)[0].strip() == "SELECT nama\nFROM mahasiswa\nWHERE ipk > 3;"
+    plain = "SELECT nama\r\n  FROM mahasiswa  \n"          # tanpa artefak: dikembalikan persis apa adanya
+    assert strip_console(plain) is plain
+
+
+def test_console_answer_graded():
+    res = grade("SELECT nama FROM mahasiswa WHERE ipk > 3.5",
+                "mysql> SELECT nama FROM mahasiswa\n    -> WHERE ipk > 3.5;\n+------+\n| nama |\n+------+\n2 rows in set", database="demo")
+    assert res["total"] == 100

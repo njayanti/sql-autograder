@@ -24,3 +24,7 @@ results/*
 # Skrip lokal (tidak dipublikasikan)
 merge_rerun.py
 strip_console.py
+
+# Cadangan sebelum rerun (berisi data mahasiswa)
+results_backup_*/
+data_backup_*/

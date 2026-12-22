@@ -24,7 +24,7 @@ from dotenv import load_dotenv
 load_dotenv()
 import llm
 import store
-from grader import grade, strip_use
+from grader import grade, strip_console, strip_use
 
 BASELINES = ("rule_based", "output_only", "text_similarity", "ast_edit", "output_partial")
 
@@ -134,7 +134,7 @@ def _record(r, i, res, expert, ref, database, desc, threshold, seconds, error=No
                llm_issues=json.dumps(lm["issues"], ensure_ascii=False) if lm.get("issues") else "",
                notes=" | ".join(f"[{n['level']}] {n['text']}" for n in res.get("notes", [])),
                seconds=round(seconds, 2), task_text=desc or r.get("task_text", ""), reference_sql=ref or "",
-               student_sql=r.get("student_sql", ""))
+               student_sql=strip_console(r.get("student_sql", "")))   # teks setelah artefak konsol MySQL dibuang
     return rec
 
 
