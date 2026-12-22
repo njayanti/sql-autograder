@@ -20,3 +20,7 @@ grades.db.bak-*
 data/dataset_sql_qots2026*.csv
 results/*
 !results/analysis_*
+
+# Skrip lokal (tidak dipublikasikan)
+merge_rerun.py
+strip_console.py
