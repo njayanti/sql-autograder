@@ -1,0 +1,22 @@
+# Lingkungan & cache
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+
+# Rahasia: salin .env.example ke .env
+.env
+
+# Basis data aplikasi (riwayat penilaian, soal) dan cadangannya
+grades.db
+grades.db.bak-*
+*.db-journal
+
+# Arsip hasil
+*.zip
+
+# Data mahasiswa (jawaban + student_id pseudonim): tidak dipublikasikan, bagikan terpisah sesuai izin etik
+data/dataset_sql_qots2026*.csv
+results/*
+!results/analysis_*

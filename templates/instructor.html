@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Instruktur — SQL Autograder</title>
+<style>
+:root{--bg:#f2f5f7;--card:#fff;--ink:#14212b;--mut:#5d6b76;--line:#d9e0e5;--acc:#0d6b7a;--wr:#8a5a00;--wrb:#fbeccb;--er:#a3231b}
+@media(prefers-color-scheme:dark){:root{--bg:#0f171d;--card:#17232b;--ink:#e6edf1;--mut:#93a3ae;--line:#2b3b46;--acc:#58c1d1;--wr:#f0bd62;--wrb:#3c3016;--er:#ff958c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:22px 16px 56px}h1{font-size:24px;margin:0 0 2px}h2{font-size:16px;margin:0 0 10px}
+.sub,.note{color:var(--mut);font-size:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px}
+input,textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;font:13px Consolas,Menlo,monospace}
+textarea{min-height:140px}button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tabs{display:flex;gap:6px;margin:14px 0}.tabs button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.hide{display:none}
+.flag{background:var(--wrb);color:var(--wr);padding:3px 10px;border-radius:6px;font-size:13px;display:inline-block;margin:4px 0}
+pre{background:var(--bg);padding:8px;border-radius:6px;overflow-x:auto;font-size:12px;margin:6px 0;white-space:pre-wrap}
+.err{color:var(--er)}.item{border-top:1px solid var(--line);padding:12px 0}.item input[type=number]{width:90px}
+</style></head>
+<body><main>
+<h1>Panel Instruktur</h1><p class="sub">Unggah soal, tinjau penilaian otomatis, dan ekspor dataset beranotasi. <a href="/" style="color:var(--acc)">Kembali ke penilai</a></p>
+<div class="card"><label for="tok"><b>Token instruktur</b></label>
+  <div class="row"><input id="tok" type="password" placeholder="ADMIN_TOKEN" autocomplete="off" style="max-width:320px"><button class="p" id="ok">Masuk</button><span id="st" class="note"></span></div></div>
+<div id="app" class="hide">
+ <div class="tabs"><button data-t="tasks" aria-pressed="true">Soal</button><button data-t="queue" aria-pressed="false">Tinjauan</button><button data-t="export" aria-pressed="false">Ekspor</button></div>
+ <section id="tasks" class="card"><h2>1. Unggah database soal (skrip .sql)</h2>
+  <p class="note">Hanya CREATE TABLE, INSERT, dan DROP TABLE. Baris USE dan CREATE DATABASE dilewati. Skrip dijalankan di MySQL sebagai database <code>ag_&lt;nama&gt;</code>.</p>
+  <div class="row"><input id="dbname" placeholder="nama, mis. classicmodels" style="max-width:240px"><input type="file" id="dbfile" accept=".sql,text/plain"><button class="p" id="dbup">Unggah database</button><span id="dbmsg" class="note"></span></div>
+  <h2 style="margin-top:18px">2. Unggah soal (JSON)</h2>
+  <p class="note">Satu objek atau daftar objek dengan field: id, title, description, database (nama dari langkah 1 atau demo), reference; opsional schema_desc dan samples. Untuk impor massal gunakan manage.py.</p>
+  <input type="file" id="file" accept=".json,application/json" style="margin-bottom:8px"><textarea id="json" spellcheck="false" placeholder="[{...}]"></textarea>
+  <p><button class="p" id="up">Simpan soal</button> <span id="upmsg" class="note"></span></p><h2>Soal tersimpan</h2><div id="tlist"></div></section>
+ <section id="queue" class="card hide"><h2>Antrean tinjauan</h2><p class="note">Penilaian yang ditandai muncul lebih dulu. Skor Anda menjadi ground truth untuk evaluasi.</p><div id="qlist"></div></section>
+ <section id="export" class="card hide"><h2>Ekspor dataset beranotasi</h2><p class="note">CSV berisi hasil tinjauan; format sama dengan masukan <code>evaluate.py</code>.</p><button class="p" id="dl">Unduh annotated.csv</button></section>
+</div>
+<script>
+const $=id=>document.getElementById(id);let T="";
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api=(u,o={})=>fetch(u,{...o,headers:{"Content-Type":"application/json","X-Admin-Token":T,...(o.headers||{})}});
+$("ok").onclick=async()=>{T=$("tok").value;const r=await api("/api/review/queue");
+  if(r.ok){$("app").classList.remove("hide");$("st").textContent="Masuk.";loadTasks();loadQ()}else $("st").textContent=(await r.json()).error};
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  ["tasks","queue","export"].forEach(s=>$(s).classList.toggle("hide",s!==b.dataset.t))});
+$("file").onchange=async e=>{$("json").value=await e.target.files[0].text()};
+$("dbup").onclick=async()=>{const f=$("dbfile").files[0];if(!f||!$("dbname").value){$("dbmsg").textContent="Isi nama dan pilih berkas .sql.";return}
+  $("dbmsg").textContent="Memproses...";const r=await api("/api/databases",{method:"POST",body:JSON.stringify({name:$("dbname").value.trim(),schema_sql:await f.text()})});
+  const d=await r.json();$("dbmsg").textContent=r.ok?(d.rebuilt?"Database dibuat.":"Sudah sinkron."):d.error};
+$("up").onclick=async()=>{let body;try{body=JSON.parse($("json").value)}catch{$("upmsg").textContent="JSON tidak valid.";return}
+  const r=await api("/api/tasks",{method:"POST",body:JSON.stringify(body)});const d=await r.json();
+  $("upmsg").innerHTML=(d.saved?.length?`Tersimpan: ${esc(d.saved.join(", "))}. `:"")+(d.errors||[]).map(e=>`<span class="err">${esc(e.id||"?")}: ${esc(e.error)}</span>`).join(" ")||esc(d.error||"");loadTasks()};
+async function loadTasks(){const t=await (await api("/api/presets")).json();
+  $("tlist").innerHTML=t.map(x=>`<div class="row" style="padding:4px 0"><b>${esc(x.title)}</b><span class="note">${esc(x.id)}</span>${x.schema_desc!==undefined&&!["ipk","basdat","jurusan"].includes(x.id)?`<button data-id="${esc(x.id)}">Hapus</button>`:""}</div>`).join("");
+  $("tlist").querySelectorAll("button").forEach(b=>b.onclick=async()=>{if(confirm("Hapus soal "+b.dataset.id+"?")){await api("/api/tasks/"+b.dataset.id,{method:"DELETE"});loadTasks()}})}
+async function loadQ(){const q=await (await api("/api/review/queue")).json();
+  $("qlist").innerHTML=q.length?q.map(i=>`<div class="item" data-id="${i.id}"><b>#${i.id}</b> <span class="note">soal: ${esc(i.task_id||"(acuan manual)")} · otomatis: ${i.total}</span>
+   ${i.flag?`<div class="flag">${esc(i.flag)}</div>`:""}<pre>${esc(i.student)}</pre>
+   ${(i.notes||[]).map(n=>`<div class="note">• ${esc(n.text)}</div>`).join("")}${i.llm?`<div class="note"><b>LLM:</b> ${esc(i.llm.feedback)}</div>`:""}
+   <div class="row" style="margin-top:8px"><label>Skor pakar <input type="number" min="0" max="100" value="${i.total}"></label><input placeholder="Catatan (opsional)" style="flex:1;min-width:180px"><button class="p">Simpan</button></div></div>`).join(""):'<p class="note">Tidak ada penilaian yang menunggu tinjauan.</p>';
+  $("qlist").querySelectorAll(".item").forEach(el=>el.querySelector("button").onclick=async()=>{const [n,t]=el.querySelectorAll("input");
+    const r=await api("/api/review/"+el.dataset.id,{method:"POST",body:JSON.stringify({score:n.value,note:t.value})});r.ok?el.remove():alert((await r.json()).error)})}
+$("dl").onclick=async()=>{const r=await api("/api/review/export.csv");const a=document.createElement("a");a.href=URL.createObjectURL(await r.blob());a.download="annotated.csv";a.click()};
+</script></main></body></html>

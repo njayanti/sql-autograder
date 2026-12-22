@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SQL Autograder Hybrid</title>
+<style>
+:root{--bg:#f2f5f7;--card:#fff;--ink:#14212b;--mut:#5d6b76;--line:#d9e0e5;--acc:#0d6b7a;--ok:#16643a;--okb:#dcf1e4;--wr:#8a5a00;--wrb:#fbeccb;--er:#a3231b;--erb:#fadcd9}
+@media(prefers-color-scheme:dark){:root{--bg:#0f171d;--card:#17232b;--ink:#e6edf1;--mut:#93a3ae;--line:#2b3b46;--acc:#58c1d1;--ok:#74d79c;--okb:#173a28;--wr:#f0bd62;--wrb:#3c3016;--er:#ff958c;--erb:#472220}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI",system-ui,sans-serif}
+main{max-width:1040px;margin:0 auto;padding:22px 16px 56px}
+h1{font-size:24px;margin:0 0 2px;letter-spacing:-.01em}h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--mut);margin:0 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:720px){.grid{grid-template-columns:1fr}}
+label{display:block;font-weight:600;font-size:13px;margin:0 0 6px}
+textarea,select{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:10px;font:13px/1.5 Consolas,Menlo,monospace}
+textarea{min-height:100px;resize:vertical}
+button{font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 12px}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;padding:9px 20px}
+button:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}.chips button{font-size:12px;padding:3px 10px}
+.act{display:flex;gap:16px;align-items:center;flex-wrap:wrap}.act label{margin:0;font-weight:400}
+.big{font-size:54px;font-weight:700;line-height:1}.big small{font-size:18px;color:var(--mut);font-weight:400}
+.score{display:flex;gap:22px;flex-wrap:wrap;align-items:center}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin:3px 0 10px}.bar i{display:block;height:100%;background:var(--acc)}
+.row{display:flex;justify-content:space-between;font-size:13px}
+.fb{padding:8px 12px;border-radius:6px;margin:6px 0;font-size:14px}
+.fb.ok{background:var(--okb);color:var(--ok)}.fb.warn{background:var(--wrb);color:var(--wr)}.fb.error{background:var(--erb);color:var(--er)}
+.llm{border-left:3px solid var(--acc);padding:4px 0 4px 12px;margin:10px 0}.llm p{margin:4px 0}
+.q{font:13px/2 Consolas,Menlo,monospace;white-space:pre-wrap}.q span{padding:2px 4px;border-radius:3px}
+.q .ok{background:var(--okb)}.q .warn{background:var(--wrb)}.q .error{background:var(--erb)}
+.q mark{background:none;text-decoration:underline wavy var(--er);color:inherit}
+.leg,.note{font-size:12px;color:var(--mut)}
+.tw{overflow-x:auto}table{border-collapse:collapse;font-size:13px;min-width:100%}th,td{border:1px solid var(--line);padding:4px 8px;text-align:left}th{background:var(--bg)}
+.cmp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media(max-width:560px){.cmp{grid-template-columns:1fr}}
+.cmp div{border:1px solid var(--line);border-radius:6px;padding:10px;text-align:center}.cmp b{font-size:26px;display:block}.cmp span{font-size:12px;color:var(--mut)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;margin:2px 4px 2px 0;color:var(--mut)}
+.hide{display:none}
+details.tb{border:1px solid var(--line);border-radius:6px;margin:6px 0;padding:0 10px}details.tb summary{cursor:pointer;padding:8px 0}
+details.tb .tw{margin:4px 0 10px}th.sm,td.sm{font:12px Consolas,Menlo,monospace}.pk{color:var(--acc);font-weight:600}
+.sample td{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+<h1>SQL Autograder Hybrid</h1>
+<p class="sub">Parser AST, sandbox MySQL, dan evaluasi semantik oleh model lokal (Ollama) dalam satu penilaian.</p>
+
+<div class="card"><div class="grid">
+  <div><label for="pre">Soal latihan</label><select id="pre"></select>
+    <p id="desc" class="sub" style="margin:8px 0 4px"></p><p class="note" id="schema"></p></div>
+  <div id="refbox"><label for="ref">Query acuan</label><textarea id="ref" spellcheck="false"></textarea></div>
+</div></div>
+
+<div class="card"><h2>Skema database</h2><div id="schemabox" class="note">Memuat skema...</div></div>
+
+<div class="card">
+  <label for="stu">Query mahasiswa</label>
+  <textarea id="stu" spellcheck="false"></textarea>
+  <div class="chips" id="chips"></div>
+  <div class="act"><button class="p" id="go">Nilai query</button>
+    <label><input type="checkbox" id="llm" checked> Evaluasi semantik dengan model lokal</label>
+    <span class="note" id="llmnote"></span> <a href="/instructor" class="note">Panel instruktur</a></div>
+</div>
+
+<div id="out" class="hide">
+  <div class="card"><div class="score"><div class="big" id="total"></div><div style="flex:1;min-width:240px" id="rub"></div></div></div>
+  <div class="card"><h2>Umpan balik</h2><div id="fb"></div><div id="llmbox"></div>
+    <h2 style="margin-top:14px">Atribusi pada query mahasiswa</h2><div class="q" id="attr"></div>
+    <p class="leg">Hijau: sesuai. Kuning: sebagian. Merah: menyimpang. Garis bergelombang: bagian yang ditandai model.</p>
+    <div id="ast"></div></div>
+  <div class="card"><h2>Perbandingan dengan baseline</h2><div class="cmp" id="cmp"></div></div>
+  <div class="card"><h2>Hasil eksekusi</h2><div class="grid"><div><label>Acuan</label><div class="tw" id="rt"></div></div><div><label>Mahasiswa</label><div class="tw" id="st"></div></div></div></div>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LABEL={syntax:"Sintaksis (AST)",output:"Output sandbox",struct:"Kesesuaian struktur",semantic:"Semantik &amp; kualitas"};
+const KW={"select":"select","from":"tables","join":"tables","where":"predicates","having":"predicates","group by":"group","order by":"order"};
+let PRESETS=[];
+
+function table(r){
+  if(!r||!r.rows.length)return"<em>(0 baris)</em>";
+  return"<table><tr>"+r.columns.map(c=>"<th>"+esc(c)+"</th>").join("")+"</tr>"+r.rows.map(x=>"<tr>"+x.map(v=>"<td>"+esc(v)+"</td>").join("")+"</tr>").join("")+"</table>";
+}
+function attribution(q,res){
+  const segs=q.split(/\b(group\s+by|order\s+by|select|from|join|where|having)\b/i);
+  const spans=(res.llm&&res.llm.focus_spans)||[];
+  let h=esc(segs[0]);
+  for(let i=1;i<segs.length;i+=2){
+    const k=KW[segs[i].toLowerCase().replace(/\s+/g," ")],c=res.components[k];
+    const cls=res.status==="syntax_error"?"error":!c?"":c.score===1?"ok":c.score>0?"warn":"error";
+    let t=esc(segs[i]+(segs[i+1]||""));
+    spans.forEach(s=>{const e=esc(s);if(e)t=t.split(e).join("<mark>"+e+"</mark>")});
+    h+=`<span class="${cls}">${t}</span>`;
+  }
+  return h;
+}
+function render(res,q){
+  $("out").classList.remove("hide");
+  $("total").innerHTML=res.total+"<small> / 100</small>";
+  $("rub").innerHTML=Object.keys(LABEL).map(k=>`<div class="row"><span>${LABEL[k]}</span><span>${res.parts[k].toFixed(1)} / ${res.max[k]}</span></div><div class="bar"><i style="width:${res.parts[k]/res.max[k]*100}%"></i></div>`).join("");
+  $("fb").innerHTML=res.notes.map(n=>`<div class="fb ${n.level}">${esc(n.text)}</div>`).join("");
+  const L=res.llm;
+  $("llmbox").innerHTML=L?`<div class="llm"><b>Catatan model lokal</b><p>${esc(L.feedback)}</p>`+L.issues.map(i=>`<p><b>${esc(i.clause)}</b>: ${esc(i.issue)}${i.hint?` <em>Petunjuk: ${esc(i.hint)}</em>`:""}</p>`).join("")+`</div>`:(res.status==="graded"?`<p class="note">Skor semantik memakai heuristik deterministik (Ollama tidak aktif atau model belum diunduh).</p>`:"");
+  $("attr").innerHTML=attribution(q,res);
+  $("ast").innerHTML=res.ast?Object.entries(res.ast).map(([k,v])=>`<span class="tag">${k}: ${v===true?"ya":v===false?"tidak":v}</span>`).join(""):"";
+  $("cmp").innerHTML=`<div><b>${res.baselines.rule_based}</b><span>Rule-based (teks)</span></div><div><b>${res.baselines.output_only}</b><span>Output saja</span></div><div><b>${res.total}</b><span>Hybrid</span></div>`;
+  $("rt").innerHTML=table(res.ref_result);$("st").innerHTML=table(res.stu_result);
+}
+const SCHEMAS={};
+function schemaHtml(d){
+  if(!d||!d.tables.length)return'<p class="note">Skema tidak tersedia.</p>';
+  const open=d.tables.length<=4?" open":"";
+  return`<p class="note" style="margin:0 0 6px">Database <b>${esc(d.database)}</b>: ${d.tables.length} tabel. Klik nama tabel untuk melihat kolom dan contoh data. <span class="pk">Tebal biru</span> = kunci utama.</p>`+d.tables.map(t=>{
+    const fk=Object.fromEntries(t.fks.map(f=>[f.column,f.ref_table+"."+f.ref_column]));
+    const cols="<table><tr><th>Kolom</th><th>Tipe</th><th>Keterangan</th></tr>"+t.columns.map(c=>{
+      const nt=[c.key==="PRI"?"kunci utama":"",fk[c.name]?"relasi ke "+fk[c.name]:"",c.nullable?"boleh NULL":""].filter(Boolean).join(", ");
+      return`<tr><td class="sm ${c.key==="PRI"?"pk":""}">${esc(c.name)}</td><td class="sm">${esc(c.type)}</td><td>${esc(nt)}</td></tr>`}).join("")+"</table>";
+    const sm=t.sample.rows.length?`<p class="note" style="margin:8px 0 2px">Contoh data (${t.sample.rows.length} baris pertama)</p><div class="tw"><table class="sample"><tr>`+t.sample.columns.map(c=>`<th class="sm">${esc(c)}</th>`).join("")+"</tr>"+t.sample.rows.map(r=>"<tr>"+r.map(v=>`<td class="sm" title="${esc(v)}">${esc(v===null?"NULL":v)}</td>`).join("")+"</tr>").join("")+"</table></div>":"";
+    return`<details class="tb"${open}><summary><b>${esc(t.name)}</b> <span class="note">${t.columns.length} kolom${t.n_rows!=null?" · "+t.n_rows+" baris":""}</span></summary><div class="tw">${cols}</div>${sm}</details>`}).join("");
+}
+async function loadSchema(db){
+  if(!db){$("schemabox").innerHTML='<span class="note">Skema tidak tersedia untuk soal ini.</span>';return}
+  $("schemabox").textContent="Memuat skema...";
+  try{
+    if(!SCHEMAS[db]){const r=await fetch("/api/schema/"+encodeURIComponent(db));if(!r.ok)throw 0;SCHEMAS[db]=await r.json()}
+    if(PRESETS[$("pre").value]?.database===db)$("schemabox").innerHTML=schemaHtml(SCHEMAS[db]);
+  }catch(e){$("schemabox").innerHTML='<span class="note">Skema gagal dimuat.</span>'}
+}
+function load(i){
+  const p=PRESETS[i];$("desc").textContent=p.description;$("refbox").classList.toggle("hide",p.reference===undefined);$("ref").value=p.reference||"";$("stu").value=p.samples?.[0]?.[1]||"";
+  $("schema").textContent=p.schema_desc?"Ringkas: "+p.schema_desc:"";
+  loadSchema(p.database);
+  $("chips").innerHTML=(p.samples||[]).map((s,j)=>`<button data-j="${j}">${esc(s[0])}</button>`).join("");
+  $("chips").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("stu").value=p.samples[+b.dataset.j][1];go()});
+  $("out").classList.add("hide");
+}
+async function go(){
+  const q=$("stu").value.trim(),p=PRESETS[$("pre").value];
+  const useRef=p.reference!==undefined&&$("ref").value.trim()!==p.reference;
+  $("go").disabled=true;
+  try{
+    const r=await fetch("/api/grade",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({
+      student:q,use_llm:$("llm").checked,...(useRef?{reference:$("ref").value,task:p.description}:{preset_id:p.id})})});
+    const d=await r.json();
+    if(!r.ok){alert(d.error||"Terjadi kesalahan.");return}
+    render(d,q);
+  }catch(e){alert("Gagal menghubungi server.")}finally{$("go").disabled=false}
+}
+(async()=>{
+  const [p,h]=await Promise.all([fetch("/api/presets").then(r=>r.json()),fetch("/api/health").then(r=>r.json())]);
+  PRESETS=p;$("pre").innerHTML=p.map((x,i)=>`<option value="${i}">${esc(x.title)}</option>`).join("");
+  if(!h.mysql.ok||h.bootstrap_error){alert("MySQL bermasalah: "+(h.mysql.error||h.bootstrap_error)+"\nJalankan: python manage.py check")}
+  if(!h.llm){$("llm").checked=false;$("llm").disabled=true;$("llmnote").textContent=h.llm_error||"Mode deterministik."}
+  else $("llmnote").textContent="Model: "+h.model;
+  $("pre").onchange=e=>load(+e.target.value);$("go").onclick=go;load(0);
+})();
+</script>
+</body>
+</html>

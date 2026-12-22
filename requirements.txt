@@ -1,0 +1,7 @@
+flask>=3.0
+sqlglot>=25.0
+pymysql>=1.1
+cryptography>=42        # diperlukan PyMySQL untuk autentikasi caching_sha2_password (default MySQL 8/9)
+python-dotenv>=1.0
+pytest>=8.0
+scipy>=1.11             # uji Wilcoxon di evaluate.py

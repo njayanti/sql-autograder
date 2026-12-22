@@ -1,0 +1,11 @@
+task_id,student_sql,expert_score
+ipk,"SELECT nama, ipk FROM mahasiswa WHERE ipk > 3.5 ORDER BY nama",100
+ipk,"SELECT nama, ipk FROM mahasiswa WHERE ipk >= 3.5 ORDER BY nama",88
+ipk,SELECT * FROM mahasiswa WHERE ipk > 3.5,55
+ipk,"SELEC nama, ipk FROM mahasiswa WHERE ipk > 3.5",0
+basdat,SELECT nama FROM mahasiswa WHERE id IN (SELECT k.mhs_id FROM krs k JOIN matkul t ON k.mk_id = t.id WHERE t.judul = 'Basis Data'),100
+basdat,SELECT m.nama FROM mahasiswa m JOIN krs k ON m.id = k.mhs_id,40
+basdat,"SELECT m.nama FROM mahasiswa m, krs k, matkul t WHERE t.judul = 'Basis Data'",45
+jurusan,"SELECT jurusan, COUNT(*) AS jumlah FROM mahasiswa GROUP BY jurusan HAVING COUNT(*) > 1",100
+jurusan,"SELECT jurusan, COUNT(*) AS jumlah FROM mahasiswa GROUP BY jurusan",70
+jurusan,SELECT jurusan FROM mahasiswa WHERE ipk > 3,40

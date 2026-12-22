@@ -1,0 +1,8 @@
+{
+  "id": "mhs-ipk-tertinggi",
+  "title": "Jurusan dengan IPK rata-rata tertinggi",
+  "description": "Tampilkan jurusan dan IPK rata-rata mahasiswa per jurusan, urut dari IPK rata-rata tertinggi.",
+  "database": "demo",
+  "reference": "SELECT jurusan, AVG(ipk) AS rata FROM mahasiswa GROUP BY jurusan ORDER BY rata DESC",
+  "samples": [["Benar", "SELECT jurusan, AVG(ipk) AS rata FROM mahasiswa GROUP BY jurusan ORDER BY rata DESC"], ["Tanpa urut", "SELECT jurusan, AVG(ipk) FROM mahasiswa GROUP BY jurusan"]]
+}
